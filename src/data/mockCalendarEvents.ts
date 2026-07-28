@@ -1,0 +1,73 @@
+import { NormalizedCalendarEvent } from '../types/calendar';
+
+export const mockGoogleEvents: NormalizedCalendarEvent[] = [
+  {
+    id: 'google-mock-1',
+    title: 'Morning Standup',
+    startTime: '08:30',
+    endTime: '08:45',
+    startISO: new Date(new Date().setHours(8, 30, 0, 0)).toISOString(),
+    endISO: new Date(new Date().setHours(8, 45, 0, 0)).toISOString(),
+    location: 'Google Meet',
+    source: 'GMAIL',
+    color: '#4285F4',
+  },
+  {
+    id: 'google-mock-2',
+    title: 'Design Review — Transit HUD',
+    startTime: '10:00',
+    endTime: '10:45',
+    startISO: new Date(new Date().setHours(10, 0, 0, 0)).toISOString(),
+    endISO: new Date(new Date().setHours(10, 45, 0, 0)).toISOString(),
+    location: 'Conf Room 4B',
+    source: 'GMAIL',
+    color: '#4285F4',
+  },
+  {
+    id: 'google-mock-3',
+    title: 'Lunch w/ PM Team',
+    startTime: '12:00',
+    endTime: '13:00',
+    startISO: new Date(new Date().setHours(12, 0, 0, 0)).toISOString(),
+    endISO: new Date(new Date().setHours(13, 0, 0, 0)).toISOString(),
+    location: 'Patio Cafe',
+    source: 'GMAIL',
+    color: '#4285F4',
+  },
+];
+
+export const mockOutlookEvents: NormalizedCalendarEvent[] = [
+  {
+    id: 'outlook-mock-1',
+    title: 'Sprint Planning',
+    startTime: '14:00',
+    endTime: '15:00',
+    startISO: new Date(new Date().setHours(14, 0, 0, 0)).toISOString(),
+    endISO: new Date(new Date().setHours(15, 0, 0, 0)).toISOString(),
+    location: 'Teams — Platform Channel',
+    source: 'OUTLOOK',
+    color: '#0078D4',
+  },
+  {
+    id: 'outlook-mock-2',
+    title: '1:1 w/ Engineering Manager',
+    startTime: '15:30',
+    endTime: '16:00',
+    startISO: new Date(new Date().setHours(15, 30, 0, 0)).toISOString(),
+    endISO: new Date(new Date().setHours(16, 0, 0, 0)).toISOString(),
+    location: 'Office 302',
+    source: 'OUTLOOK',
+    color: '#0078D4',
+  },
+  {
+    id: 'outlook-mock-3',
+    title: 'AAU Practice Pickup',
+    startTime: '18:30',
+    endTime: '19:00',
+    startISO: new Date(new Date().setHours(18, 30, 0, 0)).toISOString(),
+    endISO: new Date(new Date().setHours(19, 0, 0, 0)).toISOString(),
+    location: 'Dublin Sports Complex',
+    source: 'OUTLOOK',
+    color: '#0078D4',
+  },
+];

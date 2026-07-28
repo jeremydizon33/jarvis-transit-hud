@@ -3,20 +3,58 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "cors": "^2.8.6",
     "expo": "~57.0.8",
+    "expo-auth-session": "~57.0.5",
+    "expo-crypto": "~57.0.1",
+    "expo-secure-store": "~57.0.1",
     "expo-status-bar": "~57.0.1",
+    "expo-web-browser": "~57.0.2",
+    "express": "^5.2.1",
+    "nativewind": "^4.2.6",
     "react": "19.2.3",
-    "react-native": "0.86.0"
+    "react-dom": "19.2.3",
+    "react-native": "0.86.0",
+    "react-native-reanimated": "^4.5.3",
+    "react-native-svg": "^15.15.5",
+    "react-native-web": "^0.21.2",
+    "tailwindcss": "^3.3.2"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "@vercel/node": "^5.8.27",
+    "concurrently": "^10.0.4",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
     "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "proxy": "node proxy.js",
+    "dev": "concurrently \"node proxy.js\" \"expo start --web\"",
+    "electron:build": "npx expo export --platform web --output-dir dist && electron-builder --mac",
+    "electron:dev": "npx expo export --platform web --output-dir dist && electron ."
+  },
+  "build": {
+    "appId": "com.jarvis.transit-hud",
+    "productName": "JARVIS Transit",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": "dir"
+    },
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.js"
+    }
   },
   "private": true
 }

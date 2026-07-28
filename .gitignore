@@ -39,3 +39,12 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Environment variables
+.env
+
+# Electron build output
+release/
+
+# Vercel
+.vercel
