@@ -39,14 +39,22 @@ function parseIcs(icsText: string): NormalizedCalendarEvent[] {
   const todayDayOfWeek = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][now.getDay()];
 
   const cancelledUids = new Set<string>();
+  const overriddenUids = new Set<string>();
   const blocks = icsText.split('BEGIN:VEVENT');
 
   for (let i = 1; i < blocks.length; i++) {
     const block = unfold(blocks[i].split('END:VEVENT')[0]);
     const status = extractField(block, 'STATUS');
+    const uid = extractField(block, 'UID');
     if (status && status.toUpperCase() === 'CANCELLED') {
-      const uid = extractField(block, 'UID');
       if (uid) cancelledUids.add(uid);
+    }
+    const recurrenceId = extractDateTime(block, 'RECURRENCE-ID');
+    if (recurrenceId && uid) {
+      const recDate = new Date(recurrenceId.getFullYear(), recurrenceId.getMonth(), recurrenceId.getDate());
+      if (recDate.getTime() === todayStart.getTime()) {
+        overriddenUids.add(uid);
+      }
     }
   }
 
@@ -65,9 +73,11 @@ function parseIcs(icsText: string): NormalizedCalendarEvent[] {
     const uid = extractField(block, 'UID') || `ics-${i}`;
 
     const rrule = extractField(block, 'RRULE');
+    const recurrenceId = extractDateTime(block, 'RECURRENCE-ID');
     const durationMs = dtEnd.getTime() - dtStart.getTime();
 
     if (rrule) {
+      if (overriddenUids.has(uid)) continue;
       if (!occursToday(rrule, dtStart, todayStart, todayEnd, todayDayOfWeek)) continue;
 
       const untilMatch = rrule.match(/UNTIL=(\d{8})/);
@@ -95,9 +105,10 @@ function parseIcs(icsText: string): NormalizedCalendarEvent[] {
       });
     } else {
       if (dtStart > todayEnd || dtEnd < todayStart) continue;
+      if (cancelledUids.has(uid) && recurrenceId) continue;
 
       events.push({
-        id: `outlook-${uid}`,
+        id: `outlook-${uid}${recurrenceId ? '-override' : ''}`,
         title: summary,
         startTime: formatTime(dtStart),
         endTime: formatTime(dtEnd),
@@ -110,9 +121,20 @@ function parseIcs(icsText: string): NormalizedCalendarEvent[] {
     }
   }
 
-  events.sort((a, b) => a.startTime.localeCompare(b.startTime));
-  return events;
+  const timed = events.filter((e) => e.startTime !== e.endTime);
+
+  const seen = new Set<string>();
+  const deduped = timed.filter((e) => {
+    const key = `${e.title}|${e.startTime}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  deduped.sort((a, b) => a.startTime.localeCompare(b.startTime));
+  return deduped;
 }
+
 
 function occursToday(
   rrule: string,
@@ -163,7 +185,7 @@ function occursToday(
 }
 
 function unfold(text: string): string {
-  return text.replace(/\r\n[ \t]/g, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  return text.replace(/\r?\n[ \t]/g, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 }
 
 function extractField(block: string, field: string): string | null {

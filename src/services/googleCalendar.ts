@@ -1,31 +1,56 @@
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
+import { useState, useEffect, useCallback } from 'react';
+import { Platform } from 'react-native';
 import { AuthTokens, NormalizedCalendarEvent } from '../types/calendar';
 import { saveGoogleTokens, getGoogleTokens, clearGoogleTokens } from './tokenStore';
 
-WebBrowser.maybeCompleteAuthSession();
-
 const GOOGLE_CLIENT_ID_WEB = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_WEB || '';
-const GOOGLE_CLIENT_ID_IOS = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS || '';
-const GOOGLE_CLIENT_ID_ANDROID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID || '';
 
 export function isGoogleDevMode(): boolean {
   return !GOOGLE_CLIENT_ID_WEB || GOOGLE_CLIENT_ID_WEB.startsWith('YOUR_');
 }
 
 export function useGoogleAuth() {
+  const [response, setResponse] = useState<any>(null);
+
+  const messageHandler = useCallback((event: MessageEvent) => {
+    if (event.data?.type === 'oauth-redirect') {
+      const url = event.data.url;
+      const hashParams = new URLSearchParams(url.split('#')[1] || '');
+      const accessToken = hashParams.get('access_token');
+      const expiresIn = hashParams.get('expires_in');
+      if (accessToken) {
+        setResponse({
+          type: 'success',
+          authentication: { accessToken, expiresIn: expiresIn ? parseInt(expiresIn) : null },
+        });
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.addEventListener('message', messageHandler);
+      return () => window.removeEventListener('message', messageHandler);
+    }
+  }, [messageHandler]);
+
   if (isGoogleDevMode()) {
     return { request: null, response: null, promptAsync: null, isDevMode: true };
   }
 
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    webClientId: GOOGLE_CLIENT_ID_WEB,
-    iosClientId: GOOGLE_CLIENT_ID_IOS,
-    androidClientId: GOOGLE_CLIENT_ID_ANDROID,
-    scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
-  });
+  const promptAsync = () => {
+    const redirectUri = 'http://127.0.0.1:19847';
+    const params = new URLSearchParams({
+      client_id: GOOGLE_CLIENT_ID_WEB,
+      redirect_uri: redirectUri,
+      response_type: 'token',
+      scope: 'https://www.googleapis.com/auth/calendar.readonly',
+      prompt: 'select_account',
+    });
+    window.open(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`, '_blank');
+  };
 
-  return { request, response, promptAsync, isDevMode: false };
+  return { request: true, response, promptAsync, isDevMode: false };
 }
 
 export async function handleGoogleAuthResponse(
@@ -38,7 +63,7 @@ export async function handleGoogleAuthResponse(
 
   const tokens: AuthTokens = {
     accessToken: authentication.accessToken,
-    refreshToken: authentication.refreshToken || undefined,
+    refreshToken: undefined,
     expiresAt: authentication.expiresIn
       ? Date.now() + authentication.expiresIn * 1000
       : undefined,
@@ -77,7 +102,8 @@ export async function fetchGoogleCalendarEvents(
   const events: NormalizedCalendarEvent[] = [];
 
   for (const item of data.items || []) {
-    const start = item.start?.dateTime || item.start?.date;
+    if (!item.start?.dateTime) continue;
+    const start = item.start.dateTime;
     const end = item.end?.dateTime || item.end?.date;
     if (!start || !end) continue;
 

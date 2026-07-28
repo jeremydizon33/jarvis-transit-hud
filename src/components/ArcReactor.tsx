@@ -7,9 +7,10 @@ interface ArcReactorProps {
   label: string;
   timeStr: string;
   isTransitActive: boolean;
+  leaveBy?: string | null;
 }
 
-export function ArcReactor({ minutesRemaining, label, timeStr, isTransitActive }: ArcReactorProps) {
+export function ArcReactor({ minutesRemaining, label, timeStr, isTransitActive, leaveBy }: ArcReactorProps) {
   const size = 180;
   const strokeWidth = 4;
   const radius = (size - strokeWidth) / 2;
@@ -59,6 +60,14 @@ export function ArcReactor({ minutesRemaining, label, timeStr, isTransitActive }
       </Text>
       <Text style={styles.targetName}>{label}</Text>
       <Text style={styles.targetTime}>{timeStr === '--:--' ? timeStr : formatDisplayTime(timeStr)}</Text>
+      {leaveBy && (
+        <View style={styles.leaveByRow}>
+          <Text style={styles.leaveByLabel}>LEAVE BY</Text>
+          <Text style={[styles.leaveByTime, leaveBy === 'NOW' && styles.leaveByUrgent]}>
+            {leaveBy}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -98,5 +107,26 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.4)',
     fontSize: 10,
     marginTop: 2,
+  },
+  leaveByRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 10,
+    gap: 8,
+  },
+  leaveByLabel: {
+    color: 'rgba(255,255,255,0.4)',
+    fontSize: 9,
+    letterSpacing: 1.5,
+    fontWeight: '600',
+  },
+  leaveByTime: {
+    color: '#FFB800',
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  leaveByUrgent: {
+    color: '#FF3B30',
   },
 });

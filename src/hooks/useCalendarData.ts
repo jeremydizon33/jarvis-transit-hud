@@ -28,7 +28,9 @@ export function useCalendarData() {
     setSyncError(null);
 
     const googleToken = await getValidGoogleToken();
-    if (googleToken) {
+
+    const googlePromise = (async () => {
+      if (!googleToken) return;
       setConnectionState((prev) => ({
         ...prev,
         google: { ...prev.google, syncing: true },
@@ -48,9 +50,10 @@ export function useCalendarData() {
           google: { ...prev.google, syncing: false },
         }));
       }
-    }
+    })();
 
-    if (isIcsConfigured()) {
+    const outlookPromise = (async () => {
+      if (!isIcsConfigured()) return;
       setConnectionState((prev) => ({
         ...prev,
         outlook: { ...prev.outlook, syncing: true },
@@ -73,7 +76,9 @@ export function useCalendarData() {
           outlook: { ...prev.outlook, syncing: false },
         }));
       }
-    }
+    })();
+
+    await Promise.all([googlePromise, outlookPromise]);
 
     events.sort((a, b) => a.startTime.localeCompare(b.startTime));
     setRawEvents(events);
@@ -117,7 +122,17 @@ export function useCalendarData() {
 
   useEffect(() => {
     checkConnections().then(() => syncCalendars());
+    const syncInterval = setInterval(() => syncCalendars(), 5 * 60_000);
+    return () => clearInterval(syncInterval);
   }, [checkConnections, syncCalendars]);
+
+  useEffect(() => {
+    if (rawEvents.length === 0) return;
+    const filterInterval = setInterval(() => {
+      setCalendarItems(normalizeToTimelineItems(rawEvents));
+    }, 60_000);
+    return () => clearInterval(filterInterval);
+  }, [rawEvents]);
 
   return {
     connectionState,

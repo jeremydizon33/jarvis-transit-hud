@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
+import { useAlwaysOnTop } from '../hooks/useAlwaysOnTop';
 
 interface ActionDockProps {
   onRefresh?: () => void;
   onCalendarSync?: () => void;
+  onSettings?: () => void;
 }
 
-export function ActionDock({ onRefresh, onCalendarSync }: ActionDockProps) {
+export function ActionDock({ onRefresh, onCalendarSync, onSettings }: ActionDockProps) {
   const [open, setOpen] = useState(false);
+  const { pinned, toggle: togglePin, available: pinAvailable } = useAlwaysOnTop();
 
   return (
     <View style={styles.container} pointerEvents="box-none">
@@ -27,6 +30,22 @@ export function ActionDock({ onRefresh, onCalendarSync }: ActionDockProps) {
             <Text style={styles.menuIcon}>🔄</Text>
             <Text style={styles.menuLabel}>REFRESH</Text>
           </Pressable>
+          <Pressable
+            style={styles.menuItem}
+            onPress={() => { onSettings?.(); setOpen(false); }}
+          >
+            <Text style={styles.menuIcon}>⚙️</Text>
+            <Text style={styles.menuLabel}>SETTINGS</Text>
+          </Pressable>
+          {pinAvailable && (
+            <Pressable
+              style={[styles.menuItem, pinned && styles.menuItemActive]}
+              onPress={() => { togglePin(); setOpen(false); }}
+            >
+              <Text style={styles.menuIcon}>📌</Text>
+              <Text style={styles.menuLabel}>{pinned ? 'UNPIN' : 'PIN ON TOP'}</Text>
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -92,5 +111,9 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     color: 'rgba(0, 240, 255, 0.8)',
     fontWeight: '600',
+  },
+  menuItemActive: {
+    borderColor: 'rgba(0, 240, 255, 0.5)',
+    backgroundColor: 'rgba(0, 240, 255, 0.08)',
   },
 });

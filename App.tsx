@@ -9,14 +9,19 @@ import { AdvisoryBanner } from './src/components/AdvisoryBanner';
 import { OfflineBanner } from './src/components/OfflineBanner';
 import { CalendarSyncModal } from './src/components/CalendarSyncModal';
 import { StationPicker } from './src/components/StationPicker';
+import { CommuteSettingsModal } from './src/components/CommuteSettingsModal';
 import { useTransitMode } from './src/hooks/useTransitMode';
 import { useBartData } from './src/hooks/useBartData';
 import { useCalendarData } from './src/hooks/useCalendarData';
+import { useCommuteSettings } from './src/hooks/useCommuteSettings';
 
 export default function App() {
   const [syncModalVisible, setSyncModalVisible] = useState(false);
   const [stationPickerVisible, setStationPickerVisible] = useState(false);
-  const [station, setStation] = useState('DUBL');
+  const [commuteSettingsVisible, setCommuteSettingsVisible] = useState(false);
+
+  const commute = useCommuteSettings();
+  const station = commute.activeStation;
 
   const calendar = useCalendarData();
   const { isTransitActive, toggle, filteredTimeline, nextTarget } = useTransitMode(
@@ -40,6 +45,17 @@ export default function App() {
     return nextTarget.label;
   })();
 
+  const leaveByStr = (() => {
+    if (!isTransitActive || !bart.etd || bart.etd.departures.length === 0) return null;
+    const first = bart.etd.departures[0];
+    if (typeof first.minutes !== 'number') return null;
+    const leaveInMinutes = first.minutes - commute.settings.walkMinutes;
+    if (leaveInMinutes <= 0) return 'NOW';
+    const now = new Date();
+    const leaveAt = new Date(now.getTime() + leaveInMinutes * 60_000);
+    return `${String(leaveAt.getHours()).padStart(2, '0')}:${String(leaveAt.getMinutes()).padStart(2, '0')}`;
+  })();
+
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
@@ -50,6 +66,8 @@ export default function App() {
         connectionState={calendar.connectionState}
         stationAbbr={station}
         onStationPress={() => setStationPickerVisible(true)}
+        direction={commute.direction}
+        onDirectionToggle={commute.toggleDirection}
       />
 
       <ScrollView
@@ -62,6 +80,7 @@ export default function App() {
           label={arcLabel}
           timeStr={nextTarget.timeStr}
           isTransitActive={isTransitActive}
+          leaveBy={leaveByStr}
         />
 
         {bart.error && <OfflineBanner message={bart.error} />}
@@ -73,12 +92,14 @@ export default function App() {
           liveDepartures={bart.etd?.departures}
           isRefreshing={bart.isRefreshing}
           isTransitActive={isTransitActive}
+          validDestinations={commute.validDestinations}
         />
       </ScrollView>
 
       <ActionDock
         onRefresh={bart.refresh}
         onCalendarSync={() => setSyncModalVisible(true)}
+        onSettings={() => setCommuteSettingsVisible(true)}
       />
 
       <CalendarSyncModal
@@ -95,7 +116,20 @@ export default function App() {
         visible={stationPickerVisible}
         onClose={() => setStationPickerVisible(false)}
         currentStation={station}
-        onSelect={setStation}
+        onSelect={(s) => {
+          if (commute.direction === 'toWork') {
+            commute.updateSettings({ homeStation: s });
+          } else {
+            commute.updateSettings({ workStation: s });
+          }
+        }}
+      />
+
+      <CommuteSettingsModal
+        visible={commuteSettingsVisible}
+        onClose={() => setCommuteSettingsVisible(false)}
+        settings={commute.settings}
+        onSave={commute.updateSettings}
       />
     </View>
   );

@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet } from 'react-native';
 import { CalendarEvent } from '../types/timeline';
+import { TimelineCard } from './TimelineCard';
 import { formatDisplayTime } from '../utils/formatTime';
 
 interface CalendarCardProps {
@@ -12,50 +13,37 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 export function CalendarCard({ event }: CalendarCardProps) {
+  const accentColor = event.color || '#FFB800';
   const sourceLabel = event.source ? SOURCE_LABELS[event.source] : null;
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.colorBar, { backgroundColor: event.color || '#4A9EFF' }]} />
-      <View style={styles.content}>
-        <View style={styles.row}>
-          <View style={styles.titleRow}>
-            {sourceLabel && (
-              <View style={[styles.sourceBadge, { backgroundColor: event.color || '#4A9EFF' }]}>
-                <Text style={styles.sourceBadgeText}>{sourceLabel}</Text>
-              </View>
-            )}
-            <Text style={styles.title}>{event.title}</Text>
-          </View>
-          <Text style={styles.time}>{formatDisplayTime(event.startTime)}</Text>
+    <TimelineCard accentColor={accentColor}>
+      <View style={styles.topRow}>
+        <View style={styles.titleRow}>
+          {sourceLabel && (
+            <View style={[styles.badge, { backgroundColor: accentColor }]}>
+              <Text style={styles.badgeText}>{sourceLabel}</Text>
+            </View>
+          )}
+          <Text style={styles.title} numberOfLines={1}>{event.title}</Text>
         </View>
-        {event.location && (
-          <Text style={styles.location}>◈ {event.location}</Text>
-        )}
+        <View style={styles.timeCol}>
+          <Text style={styles.time}>{formatDisplayTime(event.startTime)}</Text>
+          {event.endTime && (
+            <Text style={styles.endTime}>{formatDisplayTime(event.endTime)}</Text>
+          )}
+        </View>
       </View>
-    </View>
+
+      {event.location && (
+        <Text style={styles.location} numberOfLines={1}>{event.location}</Text>
+      )}
+    </TimelineCard>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginLeft: 24,
-    marginRight: 16,
-    marginVertical: 6,
-  },
-  colorBar: {
-    width: 3,
-    height: 36,
-    borderRadius: 2,
-    marginRight: 12,
-    marginTop: 2,
-  },
-  content: {
-    flex: 1,
-  },
-  row: {
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -64,18 +52,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
-    marginRight: 8,
+    marginRight: 10,
   },
-  sourceBadge: {
+  badge: {
     width: 16,
     height: 16,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 6,
-    opacity: 0.85,
+    marginRight: 8,
+    opacity: 0.9,
   },
-  sourceBadgeText: {
+  badgeText: {
     color: '#fff',
     fontSize: 9,
     fontWeight: '700',
@@ -86,15 +74,25 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     flex: 1,
   },
+  timeCol: {
+    alignItems: 'flex-end',
+  },
   time: {
-    color: 'rgba(255,255,255,0.4)',
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
+  endTime: {
+    color: 'rgba(255,255,255,0.5)',
     fontSize: 10,
-    letterSpacing: 1,
+    letterSpacing: 0.5,
+    marginTop: 2,
   },
   location: {
     color: 'rgba(255,255,255,0.4)',
     fontSize: 10,
-    marginTop: 2,
-    letterSpacing: 0.5,
+    marginTop: 5,
+    letterSpacing: 0.3,
   },
 });

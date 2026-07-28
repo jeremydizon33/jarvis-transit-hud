@@ -9,9 +9,11 @@ interface HudHeaderProps {
   connectionState: CalendarConnectionState;
   stationAbbr: string;
   onStationPress: () => void;
+  direction: 'toWork' | 'toHome';
+  onDirectionToggle: () => void;
 }
 
-export function HudHeader({ isTransitActive, onToggle, connectionState, stationAbbr, onStationPress }: HudHeaderProps) {
+export function HudHeader({ isTransitActive, onToggle, connectionState, stationAbbr, onStationPress, direction, onDirectionToggle }: HudHeaderProps) {
   const accentColor = isTransitActive ? '#00F0FF' : '#FFB800';
   const googleDev = isGoogleDevMode();
   const outlookDev = isOutlookDevMode();
@@ -29,9 +31,16 @@ export function HudHeader({ isTransitActive, onToggle, connectionState, stationA
       <View style={styles.dragRegion} />
       <View>
         <Text style={styles.title}>JARVIS TRANSIT</Text>
-        <Pressable onPress={onStationPress} style={styles.stationBtn}>
-          <Text style={styles.stationText}>◉ {stationAbbr}</Text>
-        </Pressable>
+        <View style={styles.stationRow}>
+          <Pressable onPress={onStationPress} style={styles.stationBtn}>
+            <Text style={styles.stationText}>◉ {stationAbbr}</Text>
+          </Pressable>
+          <Pressable onPress={onDirectionToggle} style={styles.directionBtn}>
+            <Text style={styles.directionText}>
+              {direction === 'toWork' ? '→ WORK' : '← HOME'}
+            </Text>
+          </Pressable>
+        </View>
         <View style={styles.statusRow}>
           <Text style={[
             styles.statusBadge,
@@ -89,8 +98,13 @@ const styles = StyleSheet.create({
     color: 'rgba(0, 240, 255, 0.6)',
     textTransform: 'uppercase',
   },
-  stationBtn: {
+  stationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 3,
+    gap: 8,
+  },
+  stationBtn: {
     paddingVertical: 2,
   },
   stationText: {
@@ -98,6 +112,19 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     color: '#00F0FF',
     fontWeight: '600',
+  },
+  directionBtn: {
+    borderWidth: 1,
+    borderColor: 'rgba(0, 240, 255, 0.3)',
+    borderRadius: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  directionText: {
+    fontSize: 8,
+    letterSpacing: 1,
+    color: '#00F0FF',
+    fontWeight: '700',
   },
   statusRow: {
     flexDirection: 'row',

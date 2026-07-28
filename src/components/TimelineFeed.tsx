@@ -1,49 +1,69 @@
-import { View, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { TimelineItem } from '../types/timeline';
 import { ParsedDeparture } from '../types/bart';
 import { CalendarCard } from './CalendarCard';
 import { BartCard } from './BartCard';
-import { LiveBartCard } from './LiveBartCard';
+import { DepartureCarousel } from './DepartureCarousel';
 
 interface TimelineFeedProps {
   items: TimelineItem[];
   liveDepartures?: ParsedDeparture[];
   isRefreshing?: boolean;
   isTransitActive: boolean;
+  validDestinations?: string[] | null;
 }
 
-export function TimelineFeed({ items, liveDepartures, isRefreshing = false, isTransitActive }: TimelineFeedProps) {
+function SectionLabel({ label }: { label: string }) {
+  return (
+    <View style={styles.sectionRow}>
+      <View style={styles.sectionLine} />
+      <Text style={styles.sectionLabel}>{label}</Text>
+      <View style={styles.sectionLine} />
+    </View>
+  );
+}
+
+export function TimelineFeed({ items, liveDepartures, isRefreshing = false, isTransitActive, validDestinations }: TimelineFeedProps) {
   const hasLiveData = liveDepartures && liveDepartures.length > 0 && isTransitActive;
 
   const groupedDepartures = (() => {
     if (!hasLiveData) return [];
-    const byDest: Record<string, ParsedDeparture[]> = {};
-    for (const dep of liveDepartures) {
-      if (!byDest[dep.destination]) byDest[dep.destination] = [];
-      if (byDest[dep.destination].length < 2) byDest[dep.destination].push(dep);
+    let filtered = liveDepartures.filter(d => !d.cancelled);
+    if (validDestinations) {
+      filtered = filtered.filter(d => validDestinations.includes(d.destinationAbbr));
     }
-    return Object.values(byDest).flat();
+    return filtered.slice(0, 8);
   })();
+
+  const calendarItems = items.filter(i => i.type === 'CALENDAR_EVENT');
+  const transitItems = items.filter(i => i.type === 'BART_TRANSIT');
 
   return (
     <View style={styles.container}>
-      <View style={styles.axis} />
+      {hasLiveData && (
+        <>
+          <SectionLabel label="DEPARTURES" />
+          <DepartureCarousel departures={groupedDepartures} isRefreshing={isRefreshing} />
+        </>
+      )}
 
-      {hasLiveData && groupedDepartures.map((dep, i) => (
-        <LiveBartCard
-          key={`live-${dep.destination}-${dep.minutes}-${i}`}
-          departure={dep}
-          isRefreshing={isRefreshing}
-        />
-      ))}
+      {!hasLiveData && transitItems.length > 0 && (
+        <>
+          <SectionLabel label="DEPARTURES" />
+          {transitItems.map((item) => (
+            <BartCard key={item.id} transit={item as any} />
+          ))}
+        </>
+      )}
 
-      {items.map((item) => {
-        if (item.type === 'BART_TRANSIT') {
-          if (hasLiveData) return null;
-          return <BartCard key={item.id} transit={item} />;
-        }
-        return <CalendarCard key={item.id} event={item} />;
-      })}
+      {calendarItems.length > 0 && (
+        <>
+          <SectionLabel label="SCHEDULE" />
+          {calendarItems.map((item) => (
+            <CalendarCard key={item.id} event={item as any} />
+          ))}
+        </>
+      )}
     </View>
   );
 }
@@ -51,14 +71,25 @@ export function TimelineFeed({ items, liveDepartures, isRefreshing = false, isTr
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 4,
+    paddingTop: 4,
   },
-  axis: {
-    position: 'absolute',
-    left: 24,
-    top: 0,
-    bottom: 0,
-    width: 1,
+  sectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 20,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  sectionLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
     backgroundColor: 'rgba(0, 240, 255, 0.15)',
+  },
+  sectionLabel: {
+    color: 'rgba(0, 240, 255, 0.5)',
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 2,
+    marginHorizontal: 12,
   },
 });
